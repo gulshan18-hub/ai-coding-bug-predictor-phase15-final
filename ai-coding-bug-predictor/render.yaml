@@ -1,0 +1,54 @@
+# Render deployment blueprint. Render does not run docker-compose.yml
+# directly — each service is declared separately here, translated from
+# docker-compose.yml's four services. Deploy via the Render Dashboard:
+# "New" -> "Blueprint" -> point at this repo -> Render reads this file.
+#
+# The `init` service from docker-compose.yml has no equivalent here —
+# Render has no "run this and wait for it to finish before starting
+# anything else" primitive across services. Its job (generate the demo
+# repo, train a model) is instead handled by docker/entrypoint.sh, which
+# every service below runs as its container entrypoint regardless of
+# platform.
+databases:
+  - name: bugpredictor-db
+    databaseName: bugpredictor
+    user: bugpredictor
+    plan: free
+
+services:
+  - type: web
+    name: bugpredictor-api
+    runtime: docker
+    dockerfilePath: ./docker/backend.Dockerfile
+    dockerContext: .
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bugpredictor-db
+          property: connectionString
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: CORS_ORIGINS
+        value: '["https://bugpredictor-web.onrender.com"]'
+    healthCheckPath: /api/health
+    plan: starter
+
+  - type: web
+    name: bugpredictor-web
+    runtime: docker
+    dockerfilePath: ./docker/frontend.Dockerfile
+    dockerContext: .
+    # Render doesn't give services Compose-style DNS-by-name, so the
+    # frontend needs the backend's real URL baked in at build time rather
+    # than nginx proxying to a hostname that only resolves inside Compose's
+    # network. Confirmed pattern for this exact split (static/docker
+    # frontend + separate API service) — adjust the URL if you rename
+    # bugpredictor-api above. If Render doesn't forward this envVar as a
+    # docker build arg automatically in your account, pass it explicitly
+    # per Render's current docs for `runtime: docker` build args.
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://bugpredictor-api.onrender.com/api
+    plan: starter

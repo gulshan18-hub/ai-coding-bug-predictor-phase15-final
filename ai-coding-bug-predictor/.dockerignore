@@ -1,0 +1,14 @@
+.git
+**/__pycache__
+**/*.pyc
+.pytest_cache
+backend/.pytest_cache
+backend/models/*
+!backend/models/.gitkeep
+demo_repo/*
+!demo_repo/.gitkeep
+mlflow_data/
+frontend/node_modules
+frontend/dist
+.env
+*.md

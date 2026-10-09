@@ -1,0 +1,7 @@
+Populated by running:
+
+    python scripts/train.py
+
+Contents (model.joblib, scaler.joblib, feature_names.json,
+reference_medians.json, background_sample.json, training_report.json)
+are generated artifacts, intentionally excluded from git tracking.

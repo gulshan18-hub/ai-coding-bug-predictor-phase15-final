@@ -1,0 +1,6 @@
+This directory is populated by running:
+
+    python scripts/create_demo_data.py
+
+Its contents (including its own nested .git) are intentionally excluded
+from this project's git tracking — see the root .gitignore.

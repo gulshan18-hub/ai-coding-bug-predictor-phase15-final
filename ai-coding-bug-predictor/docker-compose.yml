@@ -1,0 +1,99 @@
+# Spec section 19: `docker compose up` alone must get to a working demo —
+# no manual setup step. The `init` service is what makes that true: it
+# generates the demo repo and trains a model once (skipping both if a
+# previous run's volumes already have them), and `backend` won't start
+# until `init` finishes successfully.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: bugpredictor
+      POSTGRES_PASSWORD: bugpredictor
+      POSTGRES_DB: bugpredictor
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bugpredictor"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  init:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: &backend-env
+      DATABASE_URL: postgresql+psycopg://bugpredictor:bugpredictor@postgres:5432/bugpredictor
+      ENVIRONMENT: production
+      DEBUG: "false"
+      CORS_ORIGINS: '["http://localhost:3000"]'
+    volumes: &backend-volumes
+      - demo_repo_data:/app/demo_repo
+      - model_data:/app/backend/models
+      - mlflow_data:/app/mlflow_data
+    working_dir: /app
+    command: >
+      sh -c "
+      if [ -f /app/backend/models/model.joblib ]; then
+        echo 'Demo data and model already exist in the persisted volumes — skipping setup.';
+        echo 'Delete the model_data/demo_repo_data volumes to force a full rebuild.';
+      else
+        python scripts/create_demo_data.py &&
+        python scripts/train.py;
+      fi
+      "
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+    environment: *backend-env
+    volumes: *backend-volumes
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+  mlflow-ui:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - mlflow_data:/app/mlflow_data
+    working_dir: /app
+    ports:
+      - "5000:5000"
+    command: >
+      mlflow ui --backend-store-uri sqlite:////app/mlflow_data/mlflow.db
+      --host 0.0.0.0 --port 5000
+
+volumes:
+  postgres_data:
+  demo_repo_data:
+  model_data:
+  mlflow_data:

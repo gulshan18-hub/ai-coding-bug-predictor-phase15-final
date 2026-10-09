@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Design direction: "inspection console" — a precise, paper-and-ink
+  technical tool, not a marketing SaaS dashboard. Risk is the one thing
+  this product exists to signal, so it gets the only saturated color axis;
+  everything else stays quiet and neutral so risk coloring never has to
+  compete for attention. Hairline borders instead of card shadows.
+*/
+:root {
+  --color-ink: #1c1d1f;
+  --color-ink-muted: #6b6b68;
+  --color-bg: #fbfbfa;
+  --color-surface: #ffffff;
+  --color-border: #e4e3df;
+  --color-border-strong: #d3d2cc;
+  --color-accent: #2e5c8a;
+
+  --color-risk-low: #3d7a5c;
+  --color-risk-low-bg: #e9f1ec;
+  --color-risk-medium: #b8823c;
+  --color-risk-medium-bg: #f7eede;
+  --color-risk-high: #b14b3f;
+  --color-risk-high-bg: #f8eae7;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
